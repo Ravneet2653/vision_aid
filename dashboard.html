@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eye Gaze Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>👁 Eye Gaze Dashboard</h1>
+        <p>Look at an option and blink to select</p>
+        
+        <div class="status-bar">
+            <div id="connection-status">🔴 Disconnected</div>
+            <div id="last-selection">No selection yet</div>
+        </div>
+
+        <!-- 6-Card Grid -->
+        <div class="grid">
+            <div class="card blue" id="card1" data-card="1">
+                <div class="emoji">🍽</div>
+                <p>Hungry/Thirsty</p>
+                <div class="selection-indicator"></div>
+            </div>
+            <div class="card red" id="card2" data-card="2">
+                <div class="emoji">😖</div>
+                <p>Pain</p>
+                <div class="selection-indicator"></div>
+            </div>
+            <div class="card purple" id="card3" data-card="3">
+                <div class="emoji">🔊</div>
+                <p>Noise Discomfort</p>
+                <div class="selection-indicator"></div>
+            </div>
+            <div class="card yellow" id="card4" data-card="4">
+                <div class="emoji">💡</div>
+                <p>Light Discomfort</p>
+                <div class="selection-indicator"></div>
+            </div>
+            <div class="card orange" id="card5" data-card="5">
+                <div class="emoji">🌡</div>
+                <p>Temperature Discomfort</p>
+                <div class="selection-indicator"></div>
+            </div>
+            <div class="card green" id="card6" data-card="6">
+                <div class="emoji">🚻</div>
+                <p>Washroom Needed</p>
+                <div class="selection-indicator"></div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>How to use:</h3>
+            <ol>
+                <li>Make sure the camera window is open</li>
+                <li>Look directly at the option you want</li>
+                <li>Blink deliberately to select</li>
+                <li>Wait 2 seconds between selections</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Socket.IO client -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        
+        socket.on('connect', function() {
+            console.log('Connected to server');
+            document.getElementById('connection-status').textContent = '🟢 Connected';
+            document.getElementById('connection-status').style.color = 'green';
+        });
+
+        socket.on('disconnect', function() {
+            console.log('Disconnected from server');
+            document.getElementById('connection-status').textContent = '🔴 Disconnected';
+            document.getElementById('connection-status').style.color = 'red';
+        });
+
+        // Listen for icon selection from Python
+        socket.on("icon_selected", (data) => {
+            console.log("Icon selected:", data);
+            
+            const cardNumber = data.icon;
+            const card = document.getElementById("card" + cardNumber);
+            const statusDiv = document.getElementById('last-selection');
+            
+            if (card) {
+                // Remove previous selections
+                document.querySelectorAll('.card').forEach(c => {
+                    c.classList.remove('selected');
+                });
+                
+                // Add selection effect
+                card.classList.add('selected');
+                
+                // Update status
+                const cardText = card.querySelector('p').textContent;
+                statusDiv.textContent = `Last selected: ${cardText}`;
+                statusDiv.style.color = 'green';
+                
+                // Remove selection after 3 seconds
+                setTimeout(() => {
+                    card.classList.remove('selected');
+                }, 3000);
+                
+                // Play selection sound (optional)
+                try {
+                    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhDDuH0fPTgjMGHm7A7+OZUR0PVqzn77BdGAg+ltryxnkpBSl+zPLaizsIGGS57OScTgwOUarm7blmGgg5h9Xzz3ksMCSBzPLZiDYIG2i98OScTgwNUarm7blmGgo5htfyz3ksMCOAzfPaijsIGGS56+OcTgwOUqzn77BdGAg+ltrzxnkpBSh+zPLaizsIGGS56+OcTwwOUqzl7blmGgg5htfyz3ksMCOAzfPaijsIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwI=');
+                    audio.play();
+                } catch(e) {
+                    console.log('Could not play sound');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

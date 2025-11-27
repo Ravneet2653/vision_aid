@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareConnect - Caregiver Dashboard</title>
+    <link rel="stylesheet" href="cg.css">
+      <div class="col-xs-1-12">
+        <div class="card">
+          <div class="card-body">
+            <h3 class="card-title">Title</h3>
+            <p class="card-text">Text</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-xs-1-12">
+        <div class="card">
+          <div class="card-body">
+            <h3 class="card-title">Title</h3>
+            <p class="card-text">Text</p>
+          </div>
+        </div>
+      </div>
+    </div>.css') }}">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">💙</div>
+                <div>
+                    <h1>CareConnect</h1>
+                    <p>Caregiver Dashboard</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="notifications" id="notification-bell">
+                    🔔
+                    <span class="notification-count" id="notification-count">0</span>
+                </div>
+                <div class="profile">DR</div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <h3>👥 Assigned Patients</h3>
+                <div class="patient-list">
+                    <div class="patient-card active">
+                        <div class="patient-info">
+                            <h4>Margaret Smith</h4>
+                            <p>Room A101</p>
+                        </div>
+                        <div class="status-indicator stable">stable</div>
+                        <div class="last-update">2 hours ago</div>
+                    </div>
+                    <div class="patient-card">
+                        <div class="patient-info">
+                            <h4>Robert Johnson</h4>
+                            <p>Room B205</p>
+                        </div>
+                        <div class="status-indicator alert">alert</div>
+                        <div class="last-update">15 minutes ago</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Dashboard -->
+            <main class="content">
+                <!-- Urgent Alerts -->
+                <section class="alerts-section">
+                    <div class="section-header">
+                        <h2>⚠️ Urgent Alerts</h2>
+                        <div class="alert-count">
+                            <span id="urgent-count">0</span> new alerts
+                        </div>
+                    </div>
+                    <div class="alerts-container" id="alerts-container">
+                        <!-- Alerts will be populated here -->
+                    </div>
+                </section>
+
+                <!-- Patient Details -->
+                <section class="patient-details">
+                    <div class="section-header">
+                        <h2>📋 Current Patient: Margaret Smith</h2>
+                    </div>
+                    <div class="patient-info-card">
+                        <div class="medication-info">
+                            <h3>Medication</h3>
+                            <p><strong>Lisinopril 10mg</strong> - Once daily, morning</p>
+                            <p><strong>Duration:</strong> 30 days</p>
+                            <p><strong>Notes:</strong> Take with food. Monitor blood pressure.</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div class="alert-modal" id="alert-modal">
+        <div class="modal-content">
+            <h3>🚨 New Patient Alert</h3>
+            <div class="modal-body" id="modal-body">
+                <!-- Alert details will be populated here -->
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="acknowledgeAlert()">Acknowledge</button>
+                <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        let currentAlert = null;
+        let alertCount = 0;
+
+        // Join caregiver room for receiving alerts
+        socket.emit('join_caregiver');
+
+        // Play alert sound
+        function playAlertSound() {
+            try {
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhDDuH0fPTgjMGHm7A7+OZUR0PVqzn77BdGAg+ltryxnkpBSl+zPLaizsIGGS57OScTgwOUarm7blmGgg5h9Xzz3ksMCSBzPLZiDYIG2i98OScTgwNUarm7blmGgo5htfyz3ksMCOAzfPaijsIGGS56+OcTgwOUqzn77BdGAg+ltrzxnkpBSh+zPLaizsIGGS56+OcTwwOUqzl7blmGgg5htfyz3ksMCOAzfPaijsIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwIGGG56+OdTgwOUqzl7blmGgg5htfyz3ksMCOAzfPaizwI');
+                audio.play();
+            } catch(e) {
+                console.log('Could not play sound');
+            }
+        }
+
+        // Handle new patient alerts
+        socket.on('new_patient_alert', function(alert) {
+            console.log('New alert received:', alert);
+            
+            // Update alert count
+            alertCount++;
+            document.getElementById('notification-count').textContent = alertCount;
+            document.getElementById('urgent-count').textContent = alertCount;
+            
+            // Add alert to list
+            addAlertToList(alert);
+            
+            // Show modal for urgent alerts
+            if (alert.priority === 'urgent') {
+                showAlertModal(alert);
+                playAlertSound();
+            }
+            
+            // Flash notification bell
+            const bell = document.getElementById('notification-bell');
+            bell.style.animation = 'flash 1s ease-in-out 3';
+        });
+
+        function addAlertToList(alert) {
+            const container = document.getElementById('alerts-container');
+            const alertElement = document.createElement('div');
+            alertElement.className = `alert-item ${alert.priority}`;
+            alertElement.innerHTML = `
+                <div class="alert-header">
+                    <div class="patient-name">${alert.patient_name}</div>
+                    <div class="alert-time">${formatTime(alert.timestamp)}</div>
+                </div>
+                <div class="alert-message">${alert.selection}</div>
+                <div class="alert-room">Room: ${alert.room}</div>
+                <button class="acknowledge-btn" onclick="markAsSeen(${alert.id})">
+                    Mark as Seen
+                </button>
+            `;
+            
+            container.insertBefore(alertElement, container.firstChild);
+        }
+
+        function showAlertModal(alert) {
+            currentAlert = alert;
+            const modal = document.getElementById('alert-modal');
+            const modalBody = document.getElementById('modal-body');
+            
+            modalBody.innerHTML = `
+                <div class="alert-details">
+                    <p><strong>Patient:</strong> ${alert.patient_name}</p>
+                    <p><strong>Room:</strong> ${alert.room}</p>
+                    <p><strong>Request:</strong> ${alert.selection}</p>
+                    <p><strong>Time:</strong> ${formatTime(alert.timestamp)}</p>
+                    <p><strong>Priority:</strong> <span class="${alert.priority}">${alert.priority}</span></p>
+                </div>
+            `;
+            
+            modal.style.display = 'block';
+        }
+
+        function acknowledgeAlert() {
+            if (currentAlert) {
+                markAsSeen(currentAlert.id);
+                closeModal();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('alert-modal').style.display = 'none';
+            currentAlert = null;
+        }
+
+        function markAsSeen(alertId) {
+            socket.emit('mark_alert_seen', {alert_id: alertId});
+            
+            // Update UI
+            const alertElements = document.querySelectorAll('.alert-item');
+            alertElements.forEach(el => {
+                if (el.dataset.alertId == alertId) {
+                    el.classList.add('seen');
+                }
+            });
+            
+            alertCount = Math.max(0, alertCount - 1);
+            document.getElementById('notification-count').textContent = alertCount;
+            document.getElementById('urgent-count').textContent = alertCount;
+        }
+
+        function formatTime(timestamp) {
+            return new Date(timestamp).toLocaleTimeString();
+        }
+
+        // CSS animation for notification bell
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes flash {
+                0%, 100% { transform: scale(1); }
+                50% { transform: scale(1.2); color: #ff4444; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
